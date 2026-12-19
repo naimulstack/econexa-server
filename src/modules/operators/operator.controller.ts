@@ -1,17 +1,21 @@
+import { Types } from "mongoose";
 import type { Request, Response } from "express";
 import { auth } from "../../config/auth.js";
 import AppError from "../../errors/AppError.js";
 import catchAsync from "../../utils/catchAsync.js";
 import sendResponse from "../../utils/sendResponse.js";
+import { CollectionRequest } from "../requests/collectionRequest.model.js";
+import { RecyclingRecord } from "../recycling/recyclingRecord.model.js";
 import { UserProfile } from "../users/userProfile.model.js";
 
 export const createOperator = catchAsync(
   async (req: Request, res: Response) => {
-    const { name, email, phone, password } = req.body as {
+    const { name, email, phone, password, assignedAreaId } = req.body as {
       name: string;
       email: string;
       phone: string;
       password: string;
+      assignedAreaId?: string;
     };
 
     const existing = await UserProfile.findOne({ email: email.toLowerCase() });
@@ -41,6 +45,9 @@ export const createOperator = catchAsync(
         phone,
         role: "OPERATOR",
         isActive: true,
+        ...(assignedAreaId && Types.ObjectId.isValid(assignedAreaId)
+          ? { assignedAreaId: new Types.ObjectId(assignedAreaId) }
+          : {}),
       },
       { upsert: true, new: true },
     );
@@ -50,6 +57,167 @@ export const createOperator = catchAsync(
       success: true,
       message: "Operator account created successfully",
       data: operatorProfile,
+    });
+  },
+);
+
+export const getAllOperators = catchAsync(
+  async (req: Request, res: Response) => {
+    const { search, isActive, page, limit } = req.query as {
+      search?: string;
+      isActive?: string;
+      page?: string;
+      limit?: string;
+    };
+
+    const filter: Record<string, unknown> = { role: "OPERATOR" };
+
+    if (search?.trim()) {
+      const regex = new RegExp(search.trim(), "i");
+      filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
+    }
+
+    if (isActive === "true") filter.isActive = true;
+    if (isActive === "false") filter.isActive = false;
+
+    const currentPage = Math.max(1, Number(page) || 1);
+    const pageLimit = Math.min(100, Math.max(1, Number(limit) || 20));
+    const skip = (currentPage - 1) * pageLimit;
+
+    const [
+      operators,
+      filteredTotal,
+      totalOperators,
+      totalActiveOperators,
+      assignedCounts,
+    ] = await Promise.all([
+      UserProfile.find(filter)
+        .select("-__v")
+        .populate("assignedAreaId", "name city")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(pageLimit)
+        .lean(),
+      UserProfile.countDocuments(filter),
+      UserProfile.countDocuments({ role: "OPERATOR" }),
+      UserProfile.countDocuments({ role: "OPERATOR", isActive: true }),
+      CollectionRequest.aggregate([
+        { $match: { operatorId: { $ne: null } } },
+        { $group: { _id: "$operatorId", count: { $sum: 1 } } },
+      ]),
+    ]);
+
+    const countMap = new Map<string, number>(
+      assignedCounts.map((entry: { _id: Types.ObjectId; count: number }) => [
+        entry._id.toString(),
+        entry.count,
+      ]),
+    );
+
+    const items = operators.map((op) => ({
+      ...op,
+      assignedRequestCount: countMap.get(op._id.toString()) ?? 0,
+    }));
+
+    res.status(200).json({
+      success: true,
+      message: "Operators retrieved successfully",
+      data: {
+        items,
+        stats: {
+          totalOperators,
+          totalActiveOperators,
+          totalInactiveOperators: Math.max(
+            0,
+            totalOperators - totalActiveOperators,
+          ),
+        },
+      },
+      meta: {
+        page: currentPage,
+        limit: pageLimit,
+        total: filteredTotal,
+        totalPages: Math.ceil(filteredTotal / pageLimit) || 1,
+      },
+    });
+  },
+);
+
+export const updateOperator = catchAsync(
+  async (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    if (!Types.ObjectId.isValid(id)) {
+      throw new AppError(400, "Invalid operator ID");
+    }
+
+    const operator = await UserProfile.findOne({ _id: id, role: "OPERATOR" });
+    if (!operator) {
+      throw new AppError(404, "Operator not found");
+    }
+
+    const { name, phone, isActive, assignedAreaId } = req.body as {
+      name?: string;
+      phone?: string;
+      isActive?: boolean;
+      assignedAreaId?: string | null;
+    };
+
+    if (name !== undefined) operator.name = name;
+    if (phone !== undefined) operator.phone = phone;
+    if (isActive !== undefined) operator.isActive = isActive;
+    if (assignedAreaId === null) {
+      operator.assignedAreaId = null;
+    } else if (assignedAreaId && Types.ObjectId.isValid(assignedAreaId)) {
+      operator.set("assignedAreaId", new Types.ObjectId(assignedAreaId));
+    }
+
+    await operator.save();
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Operator updated successfully",
+      data: operator,
+    });
+  },
+);
+
+export const deleteOrDeactivateOperator = catchAsync(
+  async (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    if (!Types.ObjectId.isValid(id)) {
+      throw new AppError(400, "Invalid operator ID");
+    }
+
+    const operator = await UserProfile.findOne({ _id: id, role: "OPERATOR" });
+    if (!operator) {
+      throw new AppError(404, "Operator not found");
+    }
+
+    const [usedInRequests, usedInRecycling] = await Promise.all([
+      CollectionRequest.exists({ operatorId: id }),
+      RecyclingRecord.exists({ operatorId: id }),
+    ]);
+
+    if (usedInRequests || usedInRecycling) {
+      operator.isActive = false;
+      await operator.save();
+      sendResponse(res, {
+        statusCode: 200,
+        success: true,
+        message:
+          "Operator has existing collection records and has been deactivated",
+        data: operator,
+      });
+      return;
+    }
+
+    await operator.deleteOne();
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Operator removed successfully",
+      data: operator,
     });
   },
 );

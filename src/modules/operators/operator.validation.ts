@@ -9,5 +9,28 @@ export const createOperatorSchema = z.object({
       .string()
       .min(8, "Temporary password must be at least 8 characters")
       .max(100),
+    assignedAreaId: z.string().trim().optional(),
+  }),
+});
+
+export const updateOperatorSchema = z.object({
+  params: z.object({
+    id: z.string().trim().min(1, "Operator ID is required"),
+  }),
+  body: z
+    .object({
+      name: z.string().trim().min(2).max(100).optional(),
+      phone: z.string().trim().min(6).max(20).optional(),
+      isActive: z.boolean().optional(),
+      assignedAreaId: z.string().trim().nullable().optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+      message: "At least one field is required to update",
+    }),
+});
+
+export const operatorIdParamSchema = z.object({
+  params: z.object({
+    id: z.string().trim().min(1, "Operator ID is required"),
   }),
 });

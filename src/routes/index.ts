@@ -2,6 +2,7 @@ import { Router } from "express";
 import userRoutes from "../modules/users/user.routes.js";
 import operatorRoutes from "../modules/operators/operator.routes.js";
 import categoryRoutes from "../modules/categories/category.routes.js";
+import areaRoutes from "../modules/areas/area.routes.js";
 import dashboardRoutes, {
   adminDashboardRouter,
 } from "../modules/dashboard/dashboard.routes.js";
@@ -20,6 +21,7 @@ router.get("/health", (_req, res) => {
 router.use("/users", userRoutes);
 router.use("/operators", operatorRoutes);
 router.use("/categories", categoryRoutes);
+router.use("/areas", areaRoutes);
 router.use("/requests", collectionRequestRoutes);
 router.use("/dashboard/customer", dashboardRoutes);
 router.use("/dashboard/admin", adminDashboardRouter);
