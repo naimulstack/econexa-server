@@ -1,5 +1,5 @@
 import { Schema, model, Types, type Document } from "mongoose";
-import { PROCESSING_STATUSES, type ProcessingStatus } from "../../types/enums";
+import { PROCESSING_STATUSES, type ProcessingStatus } from "../../types/enums.js";
 
 export interface IRecyclingRecord extends Document {
   requestId: Types.ObjectId;

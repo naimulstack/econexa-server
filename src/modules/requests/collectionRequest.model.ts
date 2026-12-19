@@ -8,7 +8,7 @@ import {
   type ProcessingStatus,
   type RequestStatus,
   type UserRole,
-} from "../../types/enums";
+} from "../../types/enums.js";
 
 export interface IRequestItem {
   categoryId: Types.ObjectId;

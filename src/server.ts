@@ -1,10 +1,12 @@
-import app from "./app";
-import { env } from "./config/env";
-import connectDB from "./config/db";
+import app from "./app.js";
+import { env } from "./config/env.js";
+import connectDB from "./config/db.js";
+import { seedAdmin } from "./modules/auth/seedAdmin.js";
 
 const startServer = async (): Promise<void> => {
   try {
     await connectDB();
+    await seedAdmin();
 
     app.listen(env.PORT, () => {
       console.log(`Server running on port ${env.PORT}`);

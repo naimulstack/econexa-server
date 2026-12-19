@@ -1,5 +1,6 @@
-import { Schema, model, Types, type Document } from "mongoose";
-import { USER_ROLES, type UserRole } from "../../types/enums";
+
+import { Schema, model, type Document } from "mongoose";
+import { USER_ROLES, type UserRole } from "../../types/enums.js";
 
 export interface IUserProfile extends Document {
   authUserId: string;
@@ -7,10 +8,22 @@ export interface IUserProfile extends Document {
   email: string;
   phone?: string;
   role: UserRole;
-  address?: string;
+
+  dateOfBirth?: Date;
+  gender?: "MALE" | "FEMALE" | "OTHER";
+
+  division?: string;
+  district?: string;
+  city?: string;
+  streetAddress?: string;
+  postalCode?: string;
+
+  about?: string;
   avatarUrl?: string;
-  assignedAreaId?: Types.ObjectId | null;
+
+  assignedAreaId?: Schema.Types.ObjectId | null;
   isActive: boolean;
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +36,7 @@ const userProfileSchema = new Schema<IUserProfile>(
       unique: true,
       trim: true,
     },
+
     name: {
       type: String,
       required: [true, "Name is required"],
@@ -30,38 +44,85 @@ const userProfileSchema = new Schema<IUserProfile>(
       minlength: [2, "Name must be at least 2 characters"],
       maxlength: [100, "Name cannot exceed 100 characters"],
     },
+
     email: {
       type: String,
       required: [true, "Email is required"],
       unique: true,
       lowercase: true,
       trim: true,
-      match: [/^\S+@\S+\.\S+$/, "Please provide a valid email address"],
+      match: [/^\S+@\S+\.\S+$/, "Invalid email address"],
     },
+
     phone: {
       type: String,
       trim: true,
+      maxlength: 20,
     },
+
     role: {
       type: String,
       enum: USER_ROLES,
       default: "CUSTOMER",
       required: true,
     },
-    address: {
+
+    dateOfBirth: {
+      type: Date,
+    },
+
+    gender: {
+      type: String,
+      enum: ["MALE", "FEMALE", "OTHER"],
+    },
+
+    division: {
       type: String,
       trim: true,
-      maxlength: [300, "Address cannot exceed 300 characters"],
+      maxlength: 100,
     },
+
+    district: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+
+    city: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+
+    streetAddress: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+    },
+
+    postalCode: {
+      type: String,
+      trim: true,
+      maxlength: 20,
+    },
+
+    about: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+
     avatarUrl: {
       type: String,
       trim: true,
     },
+
     assignedAreaId: {
       type: Schema.Types.ObjectId,
       ref: "Area",
       default: null,
     },
+
     isActive: {
       type: Boolean,
       default: true,
@@ -74,4 +135,7 @@ const userProfileSchema = new Schema<IUserProfile>(
 
 userProfileSchema.index({ role: 1, isActive: 1 });
 
-export const UserProfile = model<IUserProfile>("UserProfile", userProfileSchema);
+export const UserProfile = model<IUserProfile>(
+  "UserProfile",
+  userProfileSchema,
+);

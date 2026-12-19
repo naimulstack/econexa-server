@@ -1,5 +1,5 @@
 import { Schema, model, Types, type Document } from "mongoose";
-import { PAYMENT_STATUSES, type PaymentStatus } from "../../types/enums";
+import { PAYMENT_STATUSES, type PaymentStatus } from "../../types/enums.js";
 
 export interface IPayment extends Document {
   requestId: Types.ObjectId;

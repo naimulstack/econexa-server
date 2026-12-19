@@ -1,9 +1,11 @@
 import express from "express";
 import cors from "cors";
+import { toNodeHandler } from "better-auth/node";
 
-import { env } from "./config/env";
-import router from "./routes/index";
-import globalErrorHandler from "./middlewares/globalErrorHandler";
+import { auth } from "./config/auth.js";
+import { env } from "./config/env.js";
+import router from "./routes/index.js";
+import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 
 const app = express();
 
@@ -15,14 +17,17 @@ app.use(
   }),
 );
 
+// Better Auth routes (must be mounted before express.json)
+app.all("/api/auth/*splat", toNodeHandler(auth));
+
 // JSON body parser
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 
 // URL encoded body parser
 app.use(express.urlencoded({ extended: true }));
 
 // Root API
-app.get("/", (req, res) => {
+app.get("/", (_req, res) => {
   res.status(200).json({
     success: true,
     message: "EcoNexa API is running",

@@ -1,5 +1,5 @@
 import { Schema, model, Types, type Document } from "mongoose";
-import { NOTIFICATION_TYPES, type NotificationType } from "../../types/enums";
+import { NOTIFICATION_TYPES, type NotificationType } from "../../types/enums.js";
 
 export interface INotification extends Document {
   recipientId: Types.ObjectId;

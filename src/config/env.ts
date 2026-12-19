@@ -15,4 +15,12 @@ export const env = {
   NODE_ENV: process.env.NODE_ENV ?? "development",
   DATABASE_URL: getEnv("DATABASE_URL"),
   CLIENT_URL: process.env.CLIENT_URL ?? "http://localhost:3000",
+  BETTER_AUTH_SECRET:
+    process.env.BETTER_AUTH_SECRET ??
+    "econexa-dev-better-auth-secret-change-in-production-32chars",
+  BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "http://localhost:5000",
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
+  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ?? "",
+  ADMIN_SEED_EMAIL: process.env.ADMIN_SEED_EMAIL ?? "admin@econexa.com",
+  ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD ?? "Admin@123456",
 };
