@@ -8,6 +8,7 @@ import dashboardRoutes, {
 } from "../modules/dashboard/dashboard.routes.js";
 import adminRequestRoutes from "../modules/adminRequest/adminRequest.routes.js";
 import collectionRequestRoutes from "../modules/requests/collectionRequest.routes.js";
+import recyclingCenterRoutes from "../modules/recycling-centers/recyclingCenter.routes.js";
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use("/requests", collectionRequestRoutes);
 router.use("/dashboard/customer", dashboardRoutes);
 router.use("/dashboard/admin", adminDashboardRouter);
 router.use("/admin/requests", adminRequestRoutes);
+router.use("/recycling-centers", recyclingCenterRoutes);
 
 export default router;
