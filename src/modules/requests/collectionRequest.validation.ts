@@ -1,83 +1,65 @@
+
 import { z } from "zod";
 
+const requestItemSchema = z.object({
+  categoryId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid category ID"),
+  estimatedWeightKg: z.number().positive().max(10000),
+  description: z.string().trim().max(500).optional(),
+  wasteImageUrl: z.string().url().optional(),
+});
+
 export const createCollectionRequestSchema = z.object({
-  body: z
-    .object({
-      items: z
-        .array(
-          z.object({
-            categoryId: z
-              .string()
-              .trim()
-              .min(1, "Category ID is required"),
-            estimatedWeightKg: z
-              .number({
-                error: "Estimated weight must be a number",
-              })
-              .min(0.1, "Estimated weight must be at least 0.1 kg")
-              .max(10000, "Estimated weight is too large"),
-            description: z
-              .string()
-              .trim()
-              .max(500, "Item description cannot exceed 500 characters")
-              .optional(),
-            wasteImageUrl: z
-              .string()
-              .trim()
-              .max(2_000_000, "Waste image is too large")
-              .optional(),
-          }),
-        )
-        .min(1, "At least one waste category item is required")
-        .max(50, "Too many waste category items"),
+  body: z.object({
+    items: z.array(requestItemSchema).min(1, "Select at least one category"),
 
-      areaId: z.string().trim().min(1, "Pickup area is required"),
+    areaId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid area ID"),
 
-      pickupAddress: z
-        .string()
-        .trim()
-        .min(5, "Pickup address must be at least 5 characters")
-        .max(300, "Pickup address cannot exceed 300 characters"),
+    pickupAddress: z.string().trim().min(5).max(300),
 
-      preferredDate: z
-        .string()
-        .trim()
-        .datetime("Preferred date must be a valid ISO date"),
+    preferredDate: z.coerce.date(),
 
-      preferredTimeSlot: z
-        .string()
-        .trim()
-        .min(2, "Preferred time slot is required")
-        .max(50, "Preferred time slot cannot exceed 50 characters"),
+    preferredTimeSlot: z.enum([
+      "MORNING",
+      "AFTERNOON",
+      "EVENING",
+    ]),
 
-      instructions: z
-        .string()
-        .trim()
-        .max(500, "Instructions cannot exceed 500 characters")
-        .optional(),
-    })
-    .strict(),
+    instructions: z.string().trim().max(500).optional(),
+  }).strict().superRefine((data, ctx) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (data.preferredDate < today) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["preferredDate"],
+        message: "Pickup date cannot be in the past",
+      });
+    }
+
+    const categoryIds = data.items.map((item) => item.categoryId);
+
+    if (new Set(categoryIds).size !== categoryIds.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["items"],
+        message: "Duplicate categories are not allowed",
+      });
+    }
+  }),
 });
 
 export const collectionRequestIdSchema = z.object({
   params: z.object({
-    id: z.string().trim().min(1, "Request ID is required"),
+    id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid request ID"),
   }),
 });
 
 export const cancelCollectionRequestSchema = z.object({
   params: z.object({
-    id: z.string().trim().min(1, "Request ID is required"),
+    id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid request ID"),
   }),
-  body: z
-    .object({
-      cancellationReason: z
-        .string()
-        .trim()
-        .max(500, "Cancellation reason cannot exceed 500 characters")
-        .optional(),
-    })
-    .strict()
-    .optional()
-    .default({}),
+  body: z.object({
+    cancellationReason: z.string().trim().min(3).max(500),
+  }).strict(),
 });
