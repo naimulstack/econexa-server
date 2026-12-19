@@ -40,3 +40,14 @@ export const updateProfileSchema = z.object({
       { message: "At least one profile field is required" },
     ),
 });
+
+export const updateUserRoleSchema = z.object({
+  params: z.object({
+    id: z.string().trim().min(1, "User profile ID is required"),
+  }),
+  body: z.object({
+    role: z.enum(["CUSTOMER", "OPERATOR", "ADMIN"], {
+      message: "Role must be CUSTOMER, OPERATOR, or ADMIN",
+    }),
+  }),
+});

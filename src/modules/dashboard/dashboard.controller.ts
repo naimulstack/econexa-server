@@ -8,6 +8,7 @@ import {
   getCustomerRecentRequests,
   getCustomerMonthlyWaste,
   getCustomerCategoryStats,
+  getAdminDashboardAnalytics,
 } from "./dashboard.service.js";
 
 const getAuthUserId = (req: Request): string => {
@@ -65,6 +66,19 @@ export const customerCategoryStats = catchAsync(
       statusCode: 200,
       success: true,
       message: "Category statistics retrieved successfully",
+      data,
+    });
+  },
+);
+
+export const adminDashboardAnalytics = catchAsync(
+  async (_req: Request, res: Response) => {
+    const data = await getAdminDashboardAnalytics();
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Admin dashboard analytics retrieved successfully",
       data,
     });
   },

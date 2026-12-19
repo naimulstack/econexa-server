@@ -6,15 +6,38 @@ import {
   customerRecentRequests,
   customerMonthlyWaste,
   customerCategoryStats,
+  adminDashboardAnalytics,
 } from "./dashboard.controller.js";
 
 const router = Router();
 
-router.use(verifyJWT, requireRole("CUSTOMER"));
+router.get("/summary", verifyJWT, requireRole("CUSTOMER"), customerDashboardSummary);
+router.get(
+  "/recent-requests",
+  verifyJWT,
+  requireRole("CUSTOMER"),
+  customerRecentRequests,
+);
+router.get(
+  "/monthly-waste",
+  verifyJWT,
+  requireRole("CUSTOMER"),
+  customerMonthlyWaste,
+);
+router.get(
+  "/category-stats",
+  verifyJWT,
+  requireRole("CUSTOMER"),
+  customerCategoryStats,
+);
 
-router.get("/summary", customerDashboardSummary);
-router.get("/recent-requests", customerRecentRequests);
-router.get("/monthly-waste", customerMonthlyWaste);
-router.get("/category-stats", customerCategoryStats);
+// Mounted under /api/v1/dashboard/admin as well via separate router below
+export const adminDashboardRouter = Router();
+adminDashboardRouter.get(
+  "/",
+  verifyJWT,
+  requireRole("ADMIN"),
+  adminDashboardAnalytics,
+);
 
 export default router;

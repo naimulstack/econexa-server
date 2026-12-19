@@ -1,44 +1,42 @@
 import { Router } from "express";
 import { requireRole, verifyJWT } from "../../middlewares/auth.middleware.js";
 import { validateRequest } from "../../middlewares/validateRequest.js";
-import * as requestController from "./collectionRequest.controller.js";
+
 import {
   cancelCollectionRequestSchema,
   collectionRequestIdSchema,
   createCollectionRequestSchema,
 } from "./collectionRequest.validation.js";
 
+import {
+  cancelCollectionRequest,
+  createCollectionRequest,
+  getMyCollectionRequestById,
+  getMyCollectionRequests,
+} from "./collectionRequest.controller.js";
+
 const router = Router();
+
+router.use(verifyJWT, requireRole("CUSTOMER"));
 
 router.post(
   "/",
-  verifyJWT,
-  requireRole("CUSTOMER"),
   validateRequest(createCollectionRequestSchema),
-  requestController.createCollectionRequest,
+  createCollectionRequest,
 );
 
-router.get(
-  "/",
-  verifyJWT,
-  requireRole("CUSTOMER", "OPERATOR", "ADMIN"),
-  requestController.listCollectionRequests,
-);
+router.get("/", getMyCollectionRequests);
 
 router.get(
   "/:id",
-  verifyJWT,
-  requireRole("CUSTOMER", "OPERATOR", "ADMIN"),
   validateRequest(collectionRequestIdSchema),
-  requestController.getCollectionRequestById,
+  getMyCollectionRequestById,
 );
 
 router.patch(
   "/:id/cancel",
-  verifyJWT,
-  requireRole("CUSTOMER", "ADMIN"),
   validateRequest(cancelCollectionRequestSchema),
-  requestController.cancelCollectionRequest,
+  cancelCollectionRequest,
 );
 
 export default router;
