@@ -1,13 +1,19 @@
 import express from "express";
 import cors from "cors";
 
+import { env } from "./config/env";
 import router from "./routes/index";
 import globalErrorHandler from "./middlewares/globalErrorHandler";
 
 const app = express();
 
 // CORS middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: env.CLIENT_URL,
+    credentials: true,
+  }),
+);
 
 // JSON body parser
 app.use(express.json());
@@ -19,7 +25,7 @@ app.use(express.urlencoded({ extended: true }));
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "API is running",
+    message: "EcoNexa API is running",
   });
 });
 
