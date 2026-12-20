@@ -8,6 +8,7 @@ import {
   getAllUsersFromDB,
   getMyProfileFromDB,
   updateMyProfileIntoDB,
+  updateProfilePictureIntoDB,
   updateUserRoleIntoDB,
   type ListUsersQuery,
 } from "./user.service.js";
@@ -44,6 +45,35 @@ export const updateMyProfile = catchAsync(
       statusCode: 200,
       success: true,
       message: "Profile updated successfully",
+      data: updatedProfile,
+    });
+  },
+);
+
+export const uploadProfilePicture = catchAsync(
+  async (req: Request, res: Response) => {
+    if (!req.user) {
+      throw new AppError(401, "Unauthorized");
+    }
+
+    if (!req.file) {
+      throw new AppError(400, "Profile image file is required");
+    }
+
+    const updatedProfile = await updateProfilePictureIntoDB(
+      String(req.user.profileId),
+      {
+        buffer: req.file.buffer,
+        mimetype: req.file.mimetype,
+        originalname: req.file.originalname,
+        size: req.file.size,
+      },
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Profile picture updated successfully",
       data: updatedProfile,
     });
   },

@@ -23,4 +23,7 @@ export const env = {
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ?? "",
   ADMIN_SEED_EMAIL: process.env.ADMIN_SEED_EMAIL ?? "admin@econexa.com",
   ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD ?? "Admin@123456",
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY ?? "",
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET ?? "",
 };

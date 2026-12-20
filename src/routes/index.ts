@@ -9,6 +9,7 @@ import dashboardRoutes, {
 import adminRequestRoutes from "../modules/adminRequest/adminRequest.routes.js";
 import collectionRequestRoutes from "../modules/requests/collectionRequest.routes.js";
 import recyclingCenterRoutes from "../modules/recycling-centers/recyclingCenter.routes.js";
+import operatorPortalRoutes from "../modules/operatorPortal/operatorPortal.routes.js";
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use("/dashboard/customer", dashboardRoutes);
 router.use("/dashboard/admin", adminDashboardRouter);
 router.use("/admin/requests", adminRequestRoutes);
 router.use("/recycling-centers", recyclingCenterRoutes);
+router.use("/operator-portal", operatorPortalRoutes);
 
 export default router;

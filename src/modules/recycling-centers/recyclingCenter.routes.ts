@@ -17,9 +17,14 @@ import {
 
 const router = Router();
 
-router.use(verifyJWT, requireRole("ADMIN"));
+router.get(
+  "/active",
+  verifyJWT,
+  requireRole("ADMIN", "OPERATOR"),
+  getActiveRecyclingCenters,
+);
 
-router.get("/active", getActiveRecyclingCenters);
+router.use(verifyJWT, requireRole("ADMIN"));
 
 router.post("/", createRecyclingCenter);
 

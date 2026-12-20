@@ -1,24 +1,18 @@
 import { Router } from "express";
-
-import { requireRole, verifyJWT } from "../../middlewares/auth.middleware.js";
+import { verifyJWT } from "../../middlewares/auth.middleware.js";
+import { uploadSingleImage } from "../../middlewares/upload.middleware.js";
 import { validateRequest } from "../../middlewares/validateRequest.js";
-
 import {
-  getAllUsers,
   getMyProfile,
   updateMyProfile,
-  updateUserRole,
+  uploadProfilePicture,
 } from "./user.controller.js";
-
-import {
-  updateProfileSchema,
-  updateUserRoleSchema,
-} from "./user.validation.js";
+import { updateProfileSchema } from "./user.validation.js";
 
 const router = Router();
 
-// Authenticated user self-profile
 router.get("/me", verifyJWT, getMyProfile);
+
 router.patch(
   "/me",
   verifyJWT,
@@ -26,14 +20,11 @@ router.patch(
   updateMyProfile,
 );
 
-// Admin-only user & role management
-router.get("/", verifyJWT, requireRole("ADMIN"), getAllUsers);
-router.patch(
-  "/:id/role",
+router.post(
+  "/me/profile-picture",
   verifyJWT,
-  requireRole("ADMIN"),
-  validateRequest(updateUserRoleSchema),
-  updateUserRole,
+  uploadSingleImage("profilePicture"),
+  uploadProfilePicture,
 );
 
 export default router;
