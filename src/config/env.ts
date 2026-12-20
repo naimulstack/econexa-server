@@ -19,6 +19,10 @@ export const env = {
     process.env.BETTER_AUTH_SECRET ??
     "econexa-dev-better-auth-secret-change-in-production-32chars",
   BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "http://localhost:5000",
+  SERVER_URL:
+    process.env.SERVER_URL ??
+    process.env.BETTER_AUTH_URL ??
+    "http://localhost:5000",
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ?? "",
   ADMIN_SEED_EMAIL: process.env.ADMIN_SEED_EMAIL ?? "admin@econexa.com",
@@ -26,4 +30,10 @@ export const env = {
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? "",
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY ?? "",
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET ?? "",
+  SSLCOMMERZ_STORE_ID: process.env.SSLCOMMERZ_STORE_ID ?? "",
+  SSLCOMMERZ_STORE_PASSWORD: process.env.SSLCOMMERZ_STORE_PASSWORD ?? "",
+  SSLCOMMERZ_IS_SANDBOX:
+    (process.env.SSLCOMMERZ_IS_SANDBOX ?? "true").toLowerCase() !== "false",
+  // Optional override used by tests/proxies. Leave empty for official endpoints.
+  SSLCOMMERZ_BASE_URL: process.env.SSLCOMMERZ_BASE_URL ?? "",
 };

@@ -10,6 +10,9 @@ export interface IPayment extends Document {
   currency: string;
   paymentMethod?: string;
   status: PaymentStatus;
+  gatewayPageUrl?: string;
+  gatewaySessionKey?: string;
+  gatewayName?: string;
   gatewayResponse?: Record<string, unknown>;
   paidAt?: Date;
   createdAt: Date;
@@ -52,6 +55,19 @@ const paymentSchema = new Schema<IPayment>(
     paymentMethod: {
       type: String,
       trim: true,
+    },
+    gatewayPageUrl: {
+      type: String,
+      trim: true,
+    },
+    gatewaySessionKey: {
+      type: String,
+      trim: true,
+    },
+    gatewayName: {
+      type: String,
+      trim: true,
+      default: "SSLCOMMERZ",
     },
     status: {
       type: String,

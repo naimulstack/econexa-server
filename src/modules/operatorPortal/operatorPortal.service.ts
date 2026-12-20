@@ -323,6 +323,7 @@ export const recordWasteCollection = async (
   }
 
   request.finalFee = Number(finalFee.toFixed(2));
+  request.paymentStatus = "PENDING";
   request.collectionProofImages = payload.collectionProofImages ?? [];
   request.collectionNotes = payload.collectionNotes;
   request.collectedAt = new Date();
