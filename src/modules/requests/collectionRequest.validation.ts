@@ -1,5 +1,10 @@
 
 import { z } from "zod";
+import { REQUEST_STATUSES } from "../../types/enums.js";
+
+const objectIdSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId");
 
 const requestItemSchema = z.object({
   categoryId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid category ID"),
@@ -62,4 +67,20 @@ export const cancelCollectionRequestSchema = z.object({
   body: z.object({
     cancellationReason: z.string().trim().min(3).max(500),
   }).strict(),
+});
+
+export const myAssignedRequestsQuerySchema = z.object({
+  query: z.object({
+    search: z.string().trim().max(100).optional(),
+    status: z.enum(["ALL", ...REQUEST_STATUSES]).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    sort: z.enum(["newest", "oldest", "preferredDate"]).default("newest"),
+  }),
+});
+
+export const myAssignedRequestIdSchema = z.object({
+  params: z.object({
+    id: objectIdSchema,
+  }),
 });

@@ -25,4 +25,7 @@ router.patch("/:id/reject", AdminRequestController.rejectRequest);
 // Assign operator
 router.patch("/:id/assign", AdminRequestController.assignOperator);
 
+// Confirm payment
+router.patch("/:id/verify-payment", AdminRequestController.verifyPayment);
+
 export default router;

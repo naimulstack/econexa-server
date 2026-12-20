@@ -4,6 +4,7 @@ import catchAsync from "../../utils/catchAsync.js";
 import sendResponse from "../../utils/sendResponse.js";
 import AppError from "../../errors/AppError.js";
 import { CollectionRequestService } from "./collectionRequest.service.js";
+import * as operatorPortalService from "../operatorPortal/operatorPortal.service.js";
 
 const getAuthUserId = (req: Request) => {
   if (!req.user?.authUserId) {
@@ -80,6 +81,57 @@ export const cancelCollectionRequest = catchAsync(
       statusCode: 200,
       success: true,
       message: "Pickup request cancelled successfully",
+      data: result,
+    });
+  },
+);
+
+// ==========================================
+// OPERATOR: MY ASSIGNED REQUESTS
+// ==========================================
+
+const getOperatorProfileId = (req: Request): string => {
+  if (!req.user?.profileId) {
+    throw new AppError(401, "Unauthorized");
+  }
+
+  return req.user.profileId;
+};
+
+export const getMyAssignedRequests = catchAsync(
+  async (req: Request, res: Response) => {
+    const result =
+      await operatorPortalService.getOperatorAssignedRequests(
+        getOperatorProfileId(req),
+        req.query as {
+          search?: string;
+          status?: string;
+          page?: string;
+          limit?: string;
+          sort?: string;
+        },
+      );
+
+    res.status(200).json({
+      success: true,
+      message: "Assigned requests retrieved successfully",
+      data: result.items,
+      meta: result.meta,
+    });
+  },
+);
+
+export const getMyAssignedRequestById = catchAsync(
+  async (req: Request, res: Response) => {
+    const result = await operatorPortalService.getOperatorRequestDetails(
+      getOperatorProfileId(req),
+      String(req.params.id),
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Assigned request retrieved successfully",
       data: result,
     });
   },

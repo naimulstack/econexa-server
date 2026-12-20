@@ -1,5 +1,5 @@
 
-import { Schema, model, type Document } from "mongoose";
+import { Schema, model, Types, type Document } from "mongoose";
 import { USER_ROLES, type UserRole } from "../../types/enums.js";
 
 export interface IUserProfile extends Document {
@@ -21,7 +21,7 @@ export interface IUserProfile extends Document {
   about?: string;
   avatarUrl?: string;
 
-  assignedAreaId?: Schema.Types.ObjectId | null;
+  assignedAreaId?: Types.ObjectId | null;
   isActive: boolean;
 
   createdAt: Date;

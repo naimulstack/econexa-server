@@ -5,6 +5,16 @@ import { Category } from "../categories/category.model.js";
 import { Area } from "../areas/area.model.js";
 import { UserProfile } from "../users/userProfile.model.js";
 import AppError from "../../errors/AppError.js";
+import {
+  findBestOperatorForArea,
+} from "./requestAssignment.service.js";
+import {
+  notifyAdminsNewRequest,
+  notifyCustomerOperatorAssigned,
+  notifyCustomerRequestCancelled,
+  notifyCustomerRequestSubmitted,
+  notifyOperatorAssigned,
+} from "../notifications/notification.service.js";
 
 interface CreateRequestPayload {
   items: {
@@ -139,7 +149,105 @@ const createCollectionRequest = async (
     ],
   });
 
-  return collectionRequest;
+  // ==========================================
+  // NOTIFY: CUSTOMER SUBMITTED
+  // ==========================================
+
+  await notifyCustomerRequestSubmitted(
+    customer._id as Types.ObjectId,
+    collectionRequest._id as Types.ObjectId,
+    collectionRequest.requestNumber,
+    collectionRequest.estimatedFee,
+  );
+
+  // ==========================================
+  // AUTOMATIC OPERATOR ASSIGNMENT
+  // ==========================================
+
+  const bestOperator = await findBestOperatorForArea(
+    area._id as Types.ObjectId,
+  );
+
+  if (!bestOperator) {
+    await notifyAdminsNewRequest({
+      requestId: collectionRequest._id as Types.ObjectId,
+      requestNumber: collectionRequest.requestNumber,
+      customerName: customer.name,
+      areaName: area.name,
+    });
+
+    return collectionRequest;
+  }
+
+  const { operator, pendingWorkload } = bestOperator;
+  const assignedAt = new Date();
+
+  // Atomic claim: only assigns when the request is still unassigned and
+  // in REQUESTED status, so simultaneous assignment attempts cannot
+  // assign the same request twice.
+  const assignedRequest = await CollectionRequest.findOneAndUpdate(
+    {
+      _id: collectionRequest._id,
+      operatorId: null,
+      status: "REQUESTED",
+    },
+    {
+      $set: {
+        operatorId: operator._id,
+        status: "PICKUP_ASSIGNED",
+      },
+      $push: {
+        statusHistory: {
+          status: "PICKUP_ASSIGNED",
+          changedBy: customer._id,
+          role: "CUSTOMER",
+          note: `Automatically assigned to operator ${operator.name} (pending workload before assignment: ${pendingWorkload})`,
+          timestamp: assignedAt,
+        },
+        assignmentHistory: {
+          operatorId: operator._id,
+          assignedBy: null,
+          method: "AUTO",
+          note: `Assigned automatically by workload balancing (pending workload before assignment: ${pendingWorkload})`,
+          assignedAt,
+        },
+      },
+    },
+    { new: true },
+  );
+
+  if (!assignedRequest) {
+    await notifyAdminsNewRequest({
+      requestId: collectionRequest._id as Types.ObjectId,
+      requestNumber: collectionRequest.requestNumber,
+      customerName: customer.name,
+      areaName: area.name,
+    });
+    return collectionRequest;
+  }
+
+  await Promise.all([
+    notifyOperatorAssigned(
+      operator._id,
+      assignedRequest._id as Types.ObjectId,
+      assignedRequest.requestNumber,
+    ),
+    notifyCustomerOperatorAssigned(
+      customer._id as Types.ObjectId,
+      assignedRequest._id as Types.ObjectId,
+      assignedRequest.requestNumber,
+      operator.name,
+    ),
+    notifyAdminsNewRequest({
+      requestId: assignedRequest._id as Types.ObjectId,
+      requestNumber: assignedRequest.requestNumber,
+      customerName: customer.name,
+      areaName: area.name,
+      assignedOperatorName: operator.name,
+    }),
+  ]);
+
+  return assignedRequest;
 };
 
 // ==========================================
@@ -212,7 +320,11 @@ const cancelCollectionRequest = async (
     requestId,
   );
 
-  if (!["REQUESTED", "APPROVED", "SCHEDULED"].includes(request.status)) {
+  if (
+    !["REQUESTED", "APPROVED", "PICKUP_ASSIGNED", "SCHEDULED"].includes(
+      request.status,
+    )
+  ) {
     throw new AppError(
       400,
       "This request cannot be cancelled at its current status",
@@ -241,6 +353,13 @@ const cancelCollectionRequest = async (
   });
 
   await request.save();
+
+  await notifyCustomerRequestCancelled(
+    customer._id as Types.ObjectId,
+    request._id as Types.ObjectId,
+    request.requestNumber,
+    cancellationReason,
+  );
 
   return request;
 };

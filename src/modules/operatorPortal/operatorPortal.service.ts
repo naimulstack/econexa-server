@@ -3,7 +3,11 @@ import AppError from "../../errors/AppError.js";
 import { CollectionRequest } from "../requests/collectionRequest.model.js";
 import { RecyclingRecord } from "../recycling/recyclingRecord.model.js";
 import { RecyclingCenter } from "../recycling-centers/recyclingCenter.model.js";
-import { Notification } from "../notifications/notification.model.js";
+import {
+  notifyCustomerPickupScheduled,
+  notifyCustomerWasteCollected,
+  notifyRecyclingCompleted,
+} from "../notifications/notification.service.js";
 
 const MONTH_NAMES = [
   "Jan",
@@ -108,7 +112,8 @@ export const getOperatorDashboardData = async (operatorProfileId: string) => {
     (sum: number, s: { count: number }) => sum + s.count,
     0,
   );
-  const newAssigned = countMap.get("APPROVED") ?? 0;
+  const newAssigned =
+    (countMap.get("PICKUP_ASSIGNED") ?? 0) + (countMap.get("APPROVED") ?? 0);
   const scheduledPickups = countMap.get("SCHEDULED") ?? 0;
   const collectedRequests =
     (countMap.get("COLLECTED") ?? 0) +
@@ -138,7 +143,13 @@ export const getOperatorDashboardData = async (operatorProfileId: string) => {
 
 export const getOperatorAssignedRequests = async (
   operatorProfileId: string,
-  query: { search?: string; status?: string; page?: string; limit?: string },
+  query: {
+    search?: string;
+    status?: string;
+    page?: string | number;
+    limit?: string | number;
+    sort?: string;
+  },
 ) => {
   const operatorId = new Types.ObjectId(operatorProfileId);
   const filter: Record<string, unknown> = { operatorId };
@@ -148,19 +159,33 @@ export const getOperatorAssignedRequests = async (
   }
 
   if (query.search?.trim()) {
-    const regex = new RegExp(query.search.trim(), "i");
-    filter.$or = [{ requestNumber: regex }, { pickupAddress: regex }];
+    const escaped = query.search
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escaped, "i");
+    filter.$or = [
+      { requestNumber: regex },
+      { pickupAddress: regex },
+      { "items.categoryNameSnapshot": regex },
+    ];
   }
 
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
   const skip = (page - 1) * limit;
 
+  const sortOption: Record<string, 1 | -1> =
+    query.sort === "oldest"
+      ? { createdAt: 1 }
+      : query.sort === "preferredDate"
+        ? { preferredDate: 1 }
+        : { createdAt: -1 };
+
   const [items, total] = await Promise.all([
     CollectionRequest.find(filter)
       .populate("customerId", "name email phone")
       .populate("areaId", "name city")
-      .sort({ createdAt: -1 })
+      .sort(sortOption)
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -216,8 +241,11 @@ export const confirmPickupSchedule = async (
     throw new AppError(404, "Assigned collection request not found");
   }
 
-  if (request.status !== "APPROVED") {
-    throw new AppError(400, "Only APPROVED requests can be scheduled");
+  if (request.status !== "PICKUP_ASSIGNED" && request.status !== "APPROVED") {
+    throw new AppError(
+      400,
+      "Only assigned requests awaiting scheduling can be scheduled",
+    );
   }
 
   request.confirmedPickupDate = confirmedPickupDate;
@@ -233,13 +261,13 @@ export const confirmPickupSchedule = async (
 
   await request.save();
 
-  await Notification.create({
-    recipientId: request.customerId,
-    type: "PICKUP_SCHEDULED",
-    title: "Pickup Scheduled",
-    message: `Your pickup ${request.requestNumber} is scheduled for ${confirmedPickupDate.toDateString()} (${confirmedTimeSlot}).`,
-    relatedRequestId: request._id,
-  });
+  await notifyCustomerPickupScheduled(
+    request.customerId,
+    request._id as Types.ObjectId,
+    request.requestNumber,
+    confirmedPickupDate,
+    confirmedTimeSlot,
+  );
 
   return request;
 };
@@ -318,13 +346,12 @@ export const recordWasteCollection = async (
 
   await request.save();
 
-  await Notification.create({
-    recipientId: request.customerId,
-    type: "WASTE_COLLECTED",
-    title: "Waste Collected – Payment Due",
-    message: `Waste for ${request.requestNumber} has been collected. Final fee: ৳${request.finalFee.toFixed(2)}.`,
-    relatedRequestId: request._id,
-  });
+  await notifyCustomerWasteCollected(
+    request.customerId,
+    request._id as Types.ObjectId,
+    request.requestNumber,
+    request.finalFee,
+  );
 
   return request;
 };
@@ -443,12 +470,10 @@ export const completeRecyclingRequest = async (
 
   await request.save();
 
-  await Notification.create({
-    recipientId: request.customerId,
-    type: "RECYCLING_COMPLETED",
-    title: "Recycling Completed",
-    message: `Your request ${request.requestNumber} has been completely processed and recycled.`,
-    relatedRequestId: request._id,
+  await notifyRecyclingCompleted({
+    requestId: request._id as Types.ObjectId,
+    requestNumber: request.requestNumber,
+    customerId: request.customerId,
   });
 
   return request;

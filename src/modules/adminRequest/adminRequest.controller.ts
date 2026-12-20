@@ -8,6 +8,7 @@ import {
   rejectRequestSchema,
   requestParamsSchema,
   requestQuerySchema,
+  verifyPaymentSchema,
 } from "./adminRequest.validation.js";
 
 // ==========================================
@@ -180,6 +181,39 @@ const assignOperator = async (
 };
 
 // ==========================================
+// CONFIRM PAYMENT
+// ==========================================
+
+const verifyPayment = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const params = requestParamsSchema.safeParse(req.params);
+    const body = verifyPaymentSchema.shape.body.safeParse(req.body ?? {});
+
+    if (!params.success || !body.success) {
+      throw new AppError(400, "Invalid payment confirmation data");
+    }
+
+    const result = await AdminRequestService.verifyPayment(
+      params.data.id,
+      getAdminProfileId(req),
+      body.data.paymentMethod,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Payment confirmed successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ==========================================
 // EXPORT CONTROLLER
 // ==========================================
 
@@ -189,4 +223,5 @@ export const AdminRequestController = {
   approveRequest,
   rejectRequest,
   assignOperator,
+  verifyPayment,
 };

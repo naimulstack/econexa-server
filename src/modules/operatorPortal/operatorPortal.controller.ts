@@ -61,13 +61,14 @@ export const getRequestDetails = catchAsync(
 export const schedulePickup = catchAsync(
   async (req: Request, res: Response) => {
     const { confirmedPickupDate, confirmedTimeSlot } = req.body as {
-      confirmedPickupDate: Date;
+      confirmedPickupDate: Date | string;
       confirmedTimeSlot: string;
     };
+    const parsedPickupDate = new Date(confirmedPickupDate);
     const data = await operatorPortalService.confirmPickupSchedule(
       getOperatorProfileId(req),
       String(req.params.id),
-      confirmedPickupDate,
+      parsedPickupDate,
       confirmedTimeSlot,
     );
     sendResponse(res, {

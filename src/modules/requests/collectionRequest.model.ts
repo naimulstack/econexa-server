@@ -30,6 +30,14 @@ export interface IStatusLog {
   timestamp: Date;
 }
 
+export interface IAssignmentLog {
+  operatorId: Types.ObjectId;
+  assignedBy?: Types.ObjectId | null;
+  method: "AUTO" | "MANUAL";
+  note?: string;
+  assignedAt: Date;
+}
+
 export interface ICollectionRequest extends Document {
   requestNumber: string;
   customerId: Types.ObjectId;
@@ -52,6 +60,7 @@ export interface ICollectionRequest extends Document {
   status: RequestStatus;
   paymentStatus: PaymentStatus;
   statusHistory: IStatusLog[];
+  assignmentHistory: IAssignmentLog[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -130,6 +139,37 @@ const statusLogSchema = new Schema<IStatusLog>(
       maxlength: [500, "Status note cannot exceed 500 characters"],
     },
     timestamp: {
+      type: Date,
+      default: Date.now,
+      required: true,
+    },
+  },
+  { _id: false },
+);
+
+const assignmentLogSchema = new Schema<IAssignmentLog>(
+  {
+    operatorId: {
+      type: Schema.Types.ObjectId,
+      ref: "UserProfile",
+      required: true,
+    },
+    assignedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "UserProfile",
+      default: null,
+    },
+    method: {
+      type: String,
+      enum: ["AUTO", "MANUAL"],
+      required: true,
+    },
+    note: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Assignment note cannot exceed 500 characters"],
+    },
+    assignedAt: {
       type: Date,
       default: Date.now,
       required: true,
@@ -244,6 +284,10 @@ const collectionRequestSchema = new Schema<ICollectionRequest>(
     },
     statusHistory: {
       type: [statusLogSchema],
+      default: [],
+    },
+    assignmentHistory: {
+      type: [assignmentLogSchema],
       default: [],
     },
   },

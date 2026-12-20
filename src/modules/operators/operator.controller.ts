@@ -7,6 +7,24 @@ import sendResponse from "../../utils/sendResponse.js";
 import { CollectionRequest } from "../requests/collectionRequest.model.js";
 import { RecyclingRecord } from "../recycling/recyclingRecord.model.js";
 import { UserProfile } from "../users/userProfile.model.js";
+import { Area } from "../areas/area.model.js";
+import {
+  getOperatorPendingWorkload,
+  getPendingWorkloadMap,
+} from "../requests/requestAssignment.service.js";
+
+const ensureActiveAreaExists = async (areaId: string) => {
+  if (!Types.ObjectId.isValid(areaId)) {
+    throw new AppError(400, "Invalid area ID");
+  }
+
+  const area = await Area.findOne({ _id: areaId, isActive: true });
+  if (!area) {
+    throw new AppError(404, "Active area not found");
+  }
+
+  return area;
+};
 
 export const createOperator = catchAsync(
   async (req: Request, res: Response) => {
@@ -17,6 +35,10 @@ export const createOperator = catchAsync(
       password: string;
       assignedAreaId?: string;
     };
+
+    if (assignedAreaId) {
+      await ensureActiveAreaExists(assignedAreaId);
+    }
 
     const existing = await UserProfile.findOne({ email: email.toLowerCase() });
     if (existing) {
@@ -45,7 +67,7 @@ export const createOperator = catchAsync(
         phone,
         role: "OPERATOR",
         isActive: true,
-        ...(assignedAreaId && Types.ObjectId.isValid(assignedAreaId)
+        ...(assignedAreaId
           ? { assignedAreaId: new Types.ObjectId(assignedAreaId) }
           : {}),
       },
@@ -63,9 +85,10 @@ export const createOperator = catchAsync(
 
 export const getAllOperators = catchAsync(
   async (req: Request, res: Response) => {
-    const { search, isActive, page, limit } = req.query as {
+    const { search, isActive, areaId, page, limit } = req.query as {
       search?: string;
       isActive?: string;
+      areaId?: string;
       page?: string;
       limit?: string;
     };
@@ -80,44 +103,43 @@ export const getAllOperators = catchAsync(
     if (isActive === "true") filter.isActive = true;
     if (isActive === "false") filter.isActive = false;
 
+    if (areaId) {
+      if (!Types.ObjectId.isValid(areaId)) {
+        throw new AppError(400, "Invalid area ID");
+      }
+      filter.assignedAreaId = new Types.ObjectId(areaId);
+    }
+
     const currentPage = Math.max(1, Number(page) || 1);
     const pageLimit = Math.min(100, Math.max(1, Number(limit) || 20));
     const skip = (currentPage - 1) * pageLimit;
 
-    const [
-      operators,
-      filteredTotal,
-      totalOperators,
-      totalActiveOperators,
-      assignedCounts,
-    ] = await Promise.all([
-      UserProfile.find(filter)
-        .select("-__v")
-        .populate("assignedAreaId", "name city")
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(pageLimit)
-        .lean(),
-      UserProfile.countDocuments(filter),
-      UserProfile.countDocuments({ role: "OPERATOR" }),
-      UserProfile.countDocuments({ role: "OPERATOR", isActive: true }),
-      CollectionRequest.aggregate([
-        { $match: { operatorId: { $ne: null } } },
-        { $group: { _id: "$operatorId", count: { $sum: 1 } } },
-      ]),
-    ]);
+    const [operators, filteredTotal, totalOperators, totalActiveOperators] =
+      await Promise.all([
+        UserProfile.find(filter)
+          .select("-__v")
+          .populate("assignedAreaId", "name city")
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(pageLimit)
+          .lean(),
+        UserProfile.countDocuments(filter),
+        UserProfile.countDocuments({ role: "OPERATOR" }),
+        UserProfile.countDocuments({ role: "OPERATOR", isActive: true }),
+      ]);
 
-    const countMap = new Map<string, number>(
-      assignedCounts.map((entry: { _id: Types.ObjectId; count: number }) => [
-        entry._id.toString(),
-        entry.count,
-      ]),
+    const workloadMap = await getPendingWorkloadMap(
+      operators.map((op) => op._id as Types.ObjectId),
     );
 
-    const items = operators.map((op) => ({
-      ...op,
-      assignedRequestCount: countMap.get(op._id.toString()) ?? 0,
-    }));
+    const items = operators.map((op) => {
+      const pendingWorkload = workloadMap.get(op._id.toString()) ?? 0;
+      return {
+        ...op,
+        pendingWorkload,
+        assignedRequestCount: pendingWorkload,
+      };
+    });
 
     res.status(200).json({
       success: true,
@@ -162,22 +184,37 @@ export const updateOperator = catchAsync(
       assignedAreaId?: string | null;
     };
 
+    if (assignedAreaId !== undefined && assignedAreaId !== null) {
+      await ensureActiveAreaExists(assignedAreaId);
+    }
+
     if (name !== undefined) operator.name = name;
     if (phone !== undefined) operator.phone = phone;
     if (isActive !== undefined) operator.isActive = isActive;
     if (assignedAreaId === null) {
       operator.assignedAreaId = null;
-    } else if (assignedAreaId && Types.ObjectId.isValid(assignedAreaId)) {
+    } else if (assignedAreaId !== undefined) {
       operator.set("assignedAreaId", new Types.ObjectId(assignedAreaId));
     }
 
     await operator.save();
 
+    const updated = await UserProfile.findById(operator._id)
+      .select("-__v")
+      .populate("assignedAreaId", "name city")
+      .lean();
+
+    const pendingWorkload = await getOperatorPendingWorkload(id);
+
     sendResponse(res, {
       statusCode: 200,
       success: true,
       message: "Operator updated successfully",
-      data: operator,
+      data: {
+        ...(updated ?? operator.toObject()),
+        pendingWorkload,
+        assignedRequestCount: pendingWorkload,
+      },
     });
   },
 );
