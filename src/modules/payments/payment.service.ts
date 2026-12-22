@@ -91,16 +91,13 @@ const getPayableAmount = (finalFee: number, estimatedFee: number) =>
 
 const getServerBaseUrl = () => env.SERVER_URL.replace(/\/+$/, "");
 
-const getClientRequestUrl = (requestId: string, params: Record<string, string>) => {
+const getClientResultUrl = (
+  path: string,
+  params: Record<string, string>,
+) => {
   const clientBase = env.CLIENT_URL.replace(/\/+$/, "");
   const query = new URLSearchParams(params).toString();
-  return `${clientBase}/dashboard/requests/${requestId}?${query}`;
-};
-
-const getClientPaymentsUrl = (params: Record<string, string>) => {
-  const clientBase = env.CLIENT_URL.replace(/\/+$/, "");
-  const query = new URLSearchParams(params).toString();
-  return `${clientBase}/dashboard/payments?${query}`;
+  return query ? `${clientBase}${path}?${query}` : `${clientBase}${path}`;
 };
 
 const findPaymentByTranId = async (tranId: string) => {
@@ -573,26 +570,24 @@ export const buildSuccessRedirect = (
   requestId: string | null,
   tranId: string,
 ) => {
-  if (!requestId) {
-    return getClientPaymentsUrl({
-      payment: "success",
-      tran_id: tranId,
-    });
+  const params: Record<string, string> = { tran_id: tranId };
+
+  if (requestId) {
+    params.request_id = requestId;
   }
 
-  return getClientRequestUrl(requestId, {
-    payment: "success",
-    tran_id: tranId,
-  });
+  return getClientResultUrl("/payment/success", params);
 };
 
 export const buildFailureRedirect = (
   requestId: string | null,
   status: "failed" | "cancelled",
 ) => {
-  if (!requestId) {
-    return getClientPaymentsUrl({ payment: status });
+  const params: Record<string, string> = { status };
+
+  if (requestId) {
+    params.request_id = requestId;
   }
 
-  return getClientRequestUrl(requestId, { payment: status });
+  return getClientResultUrl("/payment/cancelled", params);
 };

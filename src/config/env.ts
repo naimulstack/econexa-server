@@ -10,6 +10,10 @@ const getEnv = (key: string): string => {
   return value;
 };
 
+console.log("Gemini Key Loaded:", Boolean(process.env.GEMINI_API_KEY));
+
+console.log("Gemini Model:", process.env.GEMINI_AI_MODEL);
+
 export const env = {
   PORT: Number(process.env.PORT ?? 5000),
   NODE_ENV: process.env.NODE_ENV ?? "development",
@@ -36,4 +40,6 @@ export const env = {
     (process.env.SSLCOMMERZ_IS_SANDBOX ?? "true").toLowerCase() !== "false",
   // Optional override used by tests/proxies. Leave empty for official endpoints.
   SSLCOMMERZ_BASE_URL: process.env.SSLCOMMERZ_BASE_URL ?? "",
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? "",
+  GEMINI_AI_MODEL: process.env.GEMINI_AI_MODEL ?? "",
 };

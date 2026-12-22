@@ -12,6 +12,8 @@ import recyclingCenterRoutes from "../modules/recycling-centers/recyclingCenter.
 import operatorPortalRoutes from "../modules/operatorPortal/operatorPortal.routes.js";
 import notificationRoutes from "../modules/notifications/notification.routes.js";
 import paymentRoutes from "../modules/payments/payment.routes.js";
+import { chatRouter } from "../modules/chat/chat.routes.js";
+
 
 const router = Router();
 
@@ -34,5 +36,6 @@ router.use("/recycling-centers", recyclingCenterRoutes);
 router.use("/operator-portal", operatorPortalRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/payments", paymentRoutes);
+router.use("/chats", chatRouter);
 
 export default router;

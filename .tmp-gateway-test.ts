@@ -252,7 +252,7 @@ try {
     body: { tran_id: tran1, val_id: `VAL-${tran1}-OK`, status: "VALID" },
   });
   check("success callback redirects", success1.status, 303);
-  check("success redirects to request page", success1.location?.includes(`/dashboard/requests/${req1}?payment=success`), true);
+  check("success redirects to payment success page", success1.location?.includes(`/payment/success?tran_id=${tran1}&request_id=${req1}`), true);
 
   const req1After = await getRequest(req1);
   check("request status PAID after verification", req1After.status, "PAID");
@@ -275,7 +275,7 @@ try {
     body: { tran_id: tran1, val_id: `VAL-${tran1}-OK`, status: "VALID" },
   });
   check("duplicate success callback still 303", successDup.status, 303);
-  check("duplicate success still marks success", successDup.location?.includes("payment=success"), true);
+  check("duplicate success still marks success", successDup.location?.includes("/payment/success"), true);
   const paidCount = (await getPayments(req1)).filter((p) => p.status === "PAID").length;
   check("only one PAID payment record", paidCount, 1);
 
@@ -303,7 +303,7 @@ try {
     body: { tran_id: tran2, val_id: `VAL-${tran2}-MISMATCH`, status: "VALID" },
   });
   check("amount mismatch redirects failed", mismatch.status, 303);
-  check("amount mismatch redirect target failed", mismatch.location?.includes("payment=failed"), true);
+  check("amount mismatch redirect target failed", mismatch.location?.includes("/payment/cancelled?status=failed"), true);
   check("amount mismatch request still AWAITING_PAYMENT", (await getRequest(req2)).status, "AWAITING_PAYMENT");
   check("amount mismatch payment not PAID", (await getPayments(req2))[0].status, "PENDING");
 
@@ -313,7 +313,7 @@ try {
     body: { tran_id: tran2, val_id: `VAL-${tran2}-INVALID`, status: "VALID" },
   });
   check("invalid verification redirects failed", invalid.status, 303);
-  check("invalid verification redirect target failed", invalid.location?.includes("payment=failed"), true);
+  check("invalid verification redirect target failed", invalid.location?.includes("/payment/cancelled?status=failed"), true);
   check("invalid verification request still AWAITING_PAYMENT", (await getRequest(req2)).status, "AWAITING_PAYMENT");
 
   // ============================================
@@ -324,7 +324,7 @@ try {
     body: { tran_id: tran2, status: "FAILED" },
   });
   check("fail callback redirects", failCb.status, 303);
-  check("fail callback redirect target failed", failCb.location?.includes("payment=failed"), true);
+  check("fail callback redirect target failed", failCb.location?.includes("/payment/cancelled?status=failed"), true);
   const req2AfterFail = await getRequest(req2);
   check("request still AWAITING_PAYMENT after failure", req2AfterFail.status, "AWAITING_PAYMENT");
   check("request paymentStatus PENDING for retry", req2AfterFail.paymentStatus, "PENDING");
@@ -343,7 +343,7 @@ try {
     body: { tran_id: tran2b, status: "CANCELLED" },
   });
   check("cancel callback redirects", cancelCb.status, 303);
-  check("cancel callback redirect target cancelled", cancelCb.location?.includes("payment=cancelled"), true);
+  check("cancel callback redirect target cancelled", cancelCb.location?.includes("/payment/cancelled?status=cancelled"), true);
   const req2AfterCancel = await getRequest(req2);
   check("request still AWAITING_PAYMENT after cancel", req2AfterCancel.status, "AWAITING_PAYMENT");
   check("request paymentStatus still PENDING after cancel", req2AfterCancel.paymentStatus, "PENDING");

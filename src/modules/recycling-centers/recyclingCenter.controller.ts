@@ -39,7 +39,7 @@ export const getAllRecyclingCenters = catchAsync(
 export const getSingleRecyclingCenter = catchAsync(
   async (req: Request, res: Response) => {
     const result = await RecyclingCenterServices.getSingleRecyclingCenter(
-      req.params.id,
+      String(req.params.id),
     );
 
     sendResponse(res, {
@@ -68,7 +68,7 @@ export const getActiveRecyclingCenters = catchAsync(
 export const updateRecyclingCenter = catchAsync(
   async (req: Request, res: Response) => {
     const result = await RecyclingCenterServices.updateRecyclingCenter(
-      req.params.id,
+      String(req.params.id),
       req.body,
     );
 
@@ -84,7 +84,7 @@ export const updateRecyclingCenter = catchAsync(
 export const deleteRecyclingCenter = catchAsync(
   async (req: Request, res: Response) => {
     const result = await RecyclingCenterServices.deleteRecyclingCenter(
-      req.params.id,
+      String(req.params.id),
     );
 
     sendResponse(res, {
