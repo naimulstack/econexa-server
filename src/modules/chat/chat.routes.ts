@@ -1,12 +1,22 @@
 import { GoogleGenAI } from "@google/genai";
 import { Router } from "express";
 import { env } from "../../config/env.js";
+import { validateRequest } from "../../middlewares/validateRequest.js";
+import * as chatController from "./chat.controller.js";
+import { createChatSchema } from "./chat.validation.js";
 
 export const chatRouter = Router();
 
 const ai = new GoogleGenAI({
   apiKey: env.GEMINI_API_KEY,
 });
+
+// Create a chat message and get an AI reply
+chatRouter.post(
+  "/",
+  validateRequest(createChatSchema),
+  chatController.createChat,
+);
 
 // General Chat
 chatRouter.get("/general", async (req, res) => {
