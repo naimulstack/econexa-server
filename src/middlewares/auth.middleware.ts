@@ -6,6 +6,21 @@ import AppError from "../errors/AppError.js";
 import { UserProfile } from "../modules/users/userProfile.model.js";
 import type { UserRole } from "../types/enums.js";
 
+// Cache the JWKS document briefly so every authenticated request does not
+// pay for an extra MongoDB roundtrip (verified once per minute instead).
+const JWKS_CACHE_TTL_MS = 60_000;
+let jwksCache: { data: JSONWebKeySet; fetchedAt: number } | null = null;
+
+const getJwksData = async (): Promise<JSONWebKeySet> => {
+  if (jwksCache && Date.now() - jwksCache.fetchedAt < JWKS_CACHE_TTL_MS) {
+    return jwksCache.data;
+  }
+
+  const data = (await auth.api.getJwks()) as JSONWebKeySet;
+  jwksCache = { data, fetchedAt: Date.now() };
+  return data;
+};
+
 export const verifyJWT = async (
   req: Request,
   _res: Response,
@@ -22,7 +37,7 @@ export const verifyJWT = async (
       throw new AppError(401, "Unauthorized: Empty bearer token");
     }
 
-    const jwksData = (await auth.api.getJwks()) as JSONWebKeySet;
+    const jwksData = await getJwksData();
     const jwks = createLocalJWKSet(jwksData);
 
     const { payload } = await jwtVerify(token, jwks, {

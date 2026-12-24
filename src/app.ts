@@ -1,8 +1,10 @@
+/// <reference path="./types/express.d.ts" />
 import express from "express";
 import cors from "cors";
 import { toNodeHandler } from "better-auth/node";
 
 import { auth } from "./config/auth.js";
+import connectDB from "./config/db.js";
 import { env } from "./config/env.js";
 import router from "./routes/index.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
@@ -16,6 +18,17 @@ app.use(
     credentials: true,
   }),
 );
+
+// Ensure MongoDB is connected (required on serverless platforms like Vercel,
+// where src/server.ts is not executed). Cached so it runs once per instance.
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Better Auth routes (must be mounted before express.json)
 app.all("/api/auth/*splat", toNodeHandler(auth));

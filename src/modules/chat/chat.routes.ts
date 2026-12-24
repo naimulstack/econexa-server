@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import type { GoogleGenAI } from "@google/genai";
 import { Router } from "express";
 import { env } from "../../config/env.js";
 import { validateRequest } from "../../middlewares/validateRequest.js";
@@ -7,9 +7,15 @@ import { createChatSchema } from "./chat.validation.js";
 
 export const chatRouter = Router();
 
-const ai = new GoogleGenAI({
-  apiKey: env.GEMINI_API_KEY,
-});
+// Lazy-load the Gemini SDK so its cost is not paid on every cold start.
+let ai: GoogleGenAI | null = null;
+const getAi = async (): Promise<GoogleGenAI> => {
+  if (!ai) {
+    const { GoogleGenAI } = await import("@google/genai");
+    ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  }
+  return ai;
+};
 
 // Create a chat message and get an AI reply
 chatRouter.post(
@@ -20,7 +26,7 @@ chatRouter.post(
 
 // General Chat
 chatRouter.get("/general", async (req, res) => {
-  const response = await ai.interactions.create({
+  const response = await (await getAi()).interactions.create({
     model: env.GEMINI_AI_MODEL,
     input: "Explain how to make a toy car",
   });
@@ -35,7 +41,7 @@ chatRouter.get("/general", async (req, res) => {
 chatRouter.get("/stream", async (req, res) => {
   const message = ["Hi! My name is Stream. "];
 
-  const stream = await ai.interactions.create({
+  const stream = await (await getAi()).interactions.create({
     model: env.GEMINI_AI_MODEL,
     input: "Explain how to make a toy car",
     stream: true,

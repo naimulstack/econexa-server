@@ -42,4 +42,10 @@ export const env = {
   SSLCOMMERZ_BASE_URL: process.env.SSLCOMMERZ_BASE_URL ?? "",
   GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? "",
   GEMINI_AI_MODEL: process.env.GEMINI_AI_MODEL ?? "",
+  // Gmail SMTP (used to send password-reset OTP emails). All optional —
+  // when unset, OTPs are only logged to the server console (dev fallback).
+  SMTP_HOST: process.env.SMTP_HOST ?? "",
+  SMTP_PORT: Number(process.env.SMTP_PORT ?? 587),
+  SMTP_USER: process.env.SMTP_USER ?? "",
+  SMTP_PASS: process.env.SMTP_PASS ?? "",
 };
